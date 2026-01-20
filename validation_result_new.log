@@ -1,0 +1,31 @@
+   Compiling binance_raw_collector v0.1.0 (/home/archer55190360/binance_raw_collector)
+warning: function `extract_best_n_from_update` is never used
+  --> src/bin/reconstruct_validate.rs:74:4
+   |
+74 | fn extract_best_n_from_update(ev: &DepthEvent, n: usize) -> (Vec<(f64, f64)>, Vec<(f64, f64)>) {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` on by default
+
+warning: `binance_raw_collector` (bin "reconstruct_validate") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 1.84s
+     Running `target/release/reconstruct_validate logs/1768811454120_depth.txt logs/1768811454120_depth10.txt 1000`
+[start] depth=logs/1768811454120_depth.txt depth10=logs/1768811454120_depth10.txt N=1000
+[gt] first u=9696184831379
+[snapshot-file] lastUpdateId=9696184811201 bids=1000 asks=1000
+[bridge] lastUpdateId=9696184811201 using event idx=0 U=9696184810946 u=9696184824660 pu=Some(9696184810861) buffered=1
+[progress] compared=1000 applied_events=45768 gaps=0 last_u=9696380968537
+[progress] compared=2000 applied_events=90772 gaps=0 last_u=9696559214184
+[progress] compared=3000 applied_events=134451 gaps=0 last_u=9696715642635
+[progress] compared=4000 applied_events=179912 gaps=0 last_u=9696874963442
+[progress] compared=5000 applied_events=225679 gaps=0 last_u=9697042822887
+[progress] compared=6000 applied_events=273485 gaps=0 last_u=9697228803674
+[progress] compared=7000 applied_events=319293 gaps=0 last_u=9697408237638
+[progress] compared=8000 applied_events=365552 gaps=0 last_u=9697590603095
+[marker] === RECONNECTION MARKER ===
+[snapshot-marker] lastUpdateId=9702506640566 bids=1000 asks=1000
+[marker] === RECONNECTION MARKER ===
+[snapshot-marker] lastUpdateId=9702506999048 bids=1000 asks=1000
+[marker] === RECONNECTION MARKER ===
+[snapshot-marker] lastUpdateId=9702507440816 bids=1000 asks=1000
+[done] applied_events=400678 compared=8734 gaps=0 last_u=0 lastUpdateId=9702507440816
