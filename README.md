@@ -17,10 +17,10 @@ This Rust project contains:
 
 - **A raw data collector** (`binance_raw_collector`):
   - Connects to Binance Futures (USD-M) WebSocket streams:
-    - `btcusdt@depth@0ms`
+    - `btcusdt@depth@100ms`
     - `btcusdt@depth10@100ms`
   - Writes all raw WebSocket payloads to text files (one JSON message per line).
-  - For the `depth@0ms` stream only:
+  - For the `depth@100ms` stream only:
     - Waits until the first `depthUpdate` is received
     - Fetches a REST depth snapshot (`/fapi/v1/depth?symbol=BTCUSDT&limit=1000`)
     - Writes the raw snapshot JSON to the same output file before writing WS messages
@@ -48,7 +48,7 @@ Outputs:
 
 - `logs/{timestamp}_depth.txt`
   - First line: raw REST snapshot JSON
-  - Following lines: raw WS messages from `btcusdt@depth@0ms`
+  - Following lines: raw WS messages from `btcusdt@depth@100ms`
   - Marker lines on reconnect: `=== RECONNECTION MARKER ===`
 - `logs/{timestamp}_depth10.txt`
   - Raw WS messages from `btcusdt@depth10@100ms`
@@ -83,7 +83,7 @@ cargo run --release --bin reconstruct_validate -- \
 
 - **数据采集器**（`binance_raw_collector`）：
   - 连接 Binance 合约（USD-M）WebSocket：
-    - `btcusdt@depth@0ms`
+    - `btcusdt@depth@100ms`
     - `btcusdt@depth10@100ms`
   - 将 所有 WebSocket 消息 payload 原样写入 `.txt` 文件（每行一条 JSON）。
   - 对于 `depth@0ms`（只对这个流）：
@@ -114,7 +114,7 @@ cargo run --release
 
 - `logs/{timestamp}_depth.txt`
   - 第一行：REST 快照原始 JSON
-  - 后续每行：`btcusdt@depth@0ms` 的 WS 原始消息
+  - 后续每行：`btcusdt@depth@100ms` 的 WS 原始消息
   - 重连标记行：`=== RECONNECTION MARKER ===`
 - `logs/{timestamp}_depth10.txt`
   - 每行：`btcusdt@depth10@100ms` 的 WS 原始消息
@@ -146,7 +146,7 @@ A Rust application that collects raw WebSocket messages from Binance's depth and
 
 ## Features
 
-- Connects to `btcusdt@depth@0ms` stream
+- Connects to `btcusdt@depth@100ms` stream
 - Connects to `btcusdt@depth10@100ms` stream
 - Fetches REST snapshot after first depthUpdate message
 - Dumps all raw messages to text files

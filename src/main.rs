@@ -358,7 +358,7 @@ fn main() -> anyhow::Result<()> {
         "fstream.binance.com",
         "fapi.binance.com",
         "/fapi/v1/depth",
-        "/stream?streams=btcusdt@depth@0ms".to_string(),
+        "/stream?streams=btcusdt@depth@100ms".to_string(),
         &depth_file,
     ).context("depth connect")?;
     
