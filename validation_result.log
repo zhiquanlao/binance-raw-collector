@@ -11,9 +11,35 @@
 [progress] compared=7000 applied_events=319293 gaps=0 last_u=9697408237638
 [progress] compared=8000 applied_events=365552 gaps=0 last_u=9697590603095
 [marker] === RECONNECTION MARKER ===
-[snapshot-marker] lastUpdateId=9702546876733 bids=1000 asks=1000
+[snapshot-marker] lastUpdateId=9697741486159 bids=1000 asks=1000
+[bridge] lastUpdateId=9697741486159 using event idx=0 U=9697741483304 u=9697741487020 pu=Some(9697741483229) buffered=1
+[progress] compared=9000 applied_events=412108 gaps=0 last_u=9697792547553
+[progress] compared=10000 applied_events=461003 gaps=0 last_u=9698004365215
+[progress] compared=11000 applied_events=510696 gaps=0 last_u=9698198366973
+[progress] compared=12000 applied_events=553865 gaps=0 last_u=9698371018276
+[progress] compared=13000 applied_events=599981 gaps=0 last_u=9698557402463
+[progress] compared=14000 applied_events=644260 gaps=0 last_u=9698714406851
+[progress] compared=15000 applied_events=687838 gaps=0 last_u=9698859790174
+[progress] compared=16000 applied_events=732508 gaps=0 last_u=9699004805991
+[progress] compared=17000 applied_events=783685 gaps=0 last_u=9699178988318
 [marker] === RECONNECTION MARKER ===
-[snapshot-marker] lastUpdateId=9702547188135 bids=1000 asks=1000
+[snapshot-marker] lastUpdateId=9699239628847 bids=1000 asks=1000
+[bridge] lastUpdateId=9699239628847 using event idx=0 U=9699239627928 u=9699239629924 pu=Some(9699239627849) buffered=1
+[progress] compared=18000 applied_events=832700 gaps=0 last_u=9699356489520
+[progress] compared=19000 applied_events=879145 gaps=0 last_u=9699515929450
+[progress] compared=20000 applied_events=924691 gaps=0 last_u=9699645305781
+[progress] compared=21000 applied_events=973745 gaps=0 last_u=9699812151470
+[progress] compared=22000 applied_events=1023695 gaps=0 last_u=9700028160450
+[progress] compared=23000 applied_events=1067810 gaps=0 last_u=9700205567953
+[progress] compared=24000 applied_events=1114654 gaps=0 last_u=9700412199197
+[progress] compared=25000 applied_events=1160421 gaps=0 last_u=9700608449353
 [marker] === RECONNECTION MARKER ===
-[snapshot-marker] lastUpdateId=9702547410285 bids=1000 asks=1000
-[done] applied_events=400678 compared=8734 gaps=0 last_u=0 lastUpdateId=9702547410285
+[snapshot-marker] lastUpdateId=9700773017888 bids=1000 asks=1000
+[bridge] lastUpdateId=9700773017888 using event idx=0 U=9700773016369 u=9700773018107 pu=Some(9700773016264) buffered=1
+[progress] compared=26000 applied_events=1208581 gaps=0 last_u=9700801406146
+[progress] compared=27000 applied_events=1257806 gaps=0 last_u=9700997420516
+[progress] compared=28000 applied_events=1307458 gaps=0 last_u=9701180829923
+[progress] compared=29000 applied_events=1356281 gaps=0 last_u=9701365877156
+[progress] compared=30000 applied_events=1399432 gaps=0 last_u=9701526886665
+[progress] compared=31000 applied_events=1447134 gaps=0 last_u=9701772167127
+[done] applied_events=1467839 compared=31455 gaps=0 last_u=9701859754015 lastUpdateId=9700773017888

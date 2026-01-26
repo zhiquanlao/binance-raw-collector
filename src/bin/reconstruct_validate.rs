@@ -130,16 +130,61 @@ fn tls_http_get(host: &'static str, path: &str, timeout_ms: u64) -> anyhow::Resu
         .windows(4)
         .position(|w| w == b"\r\n\r\n")
         .ok_or_else(|| anyhow!("bad HTTP response (no CRLFCRLF)"))?;
+    
+    // Parse HTTP status line (e.g., "HTTP/1.1 200 OK\r\n")
+    let header_section = &buf[..sep];
+    let status_line_end = header_section
+        .iter()
+        .position(|&b| b == b'\r')
+        .ok_or_else(|| anyhow!("bad HTTP response (no status line)"))?;
+    let status_line = String::from_utf8_lossy(&header_section[..status_line_end]);
+    
+    // Check if status code is 2xx
+    if !status_line.contains("HTTP/1.1 2") && !status_line.contains("HTTP/1.0 2") {
+        let body_preview = String::from_utf8_lossy(&buf[sep + 4..][..buf[sep + 4..].len().min(500)]);
+        anyhow::bail!("HTTP error: {}. Body preview: {}", status_line, body_preview);
+    }
+    
     Ok(buf[sep + 4..].to_vec())
 }
 
 fn fetch_snapshot() -> anyhow::Result<(u64, Vec<(f64, f64)>, Vec<(f64, f64)>)> {
     let full_path = format!("{REST_PATH}?symbol={SYMBOL}&limit=1000");
-    let body = tls_http_get(REST_HOST, &full_path, 2500).context("tls_http_get")?;
-    let v: Value = serde_json::from_slice(&body).context("snapshot json parse")?;
-    let last_update_id = v.get("lastUpdateId").and_then(|x| x.as_u64()).unwrap_or(0);
-    let bids = parse_side_levels(v.get("bids").unwrap_or(&Value::Null));
-    let asks = parse_side_levels(v.get("asks").unwrap_or(&Value::Null));
+    let body = tls_http_get(REST_HOST, &full_path, 2500)
+        .with_context(|| format!("tls_http_get failed for {REST_HOST}{full_path}"))?;
+    
+    if body.is_empty() {
+        anyhow::bail!("snapshot response body is empty");
+    }
+    
+    let v: Value = serde_json::from_slice(&body)
+        .with_context(|| format!("snapshot json parse failed. Body (first 500 chars): {}", 
+            String::from_utf8_lossy(&body[..body.len().min(500)])))?;
+    
+    let last_update_id = v.get("lastUpdateId")
+        .and_then(|x| x.as_u64())
+        .ok_or_else(|| anyhow!("snapshot missing lastUpdateId field"))?;
+    
+    let bids = parse_side_levels(v.get("bids").ok_or_else(|| anyhow!("snapshot missing bids field"))?);
+    let asks = parse_side_levels(v.get("asks").ok_or_else(|| anyhow!("snapshot missing asks field"))?);
+    
+    if bids.is_empty() || asks.is_empty() {
+        anyhow::bail!("snapshot has empty bids or asks. bids={} asks={}", bids.len(), asks.len());
+    }
+    
+    Ok((last_update_id, bids, asks))
+}
+
+fn load_snapshot_from_line(line: &str) -> anyhow::Result<(u64, Vec<(f64, f64)>, Vec<(f64, f64)>)> {
+    let v: Value = serde_json::from_str(line).context("snapshot json parse")?;
+    let last_update_id = v.get("lastUpdateId")
+        .and_then(|x| x.as_u64())
+        .ok_or_else(|| anyhow!("snapshot missing lastUpdateId field"))?;
+    let bids = parse_side_levels(v.get("bids").ok_or_else(|| anyhow!("snapshot missing bids field"))?);
+    let asks = parse_side_levels(v.get("asks").ok_or_else(|| anyhow!("snapshot missing asks field"))?);
+    if bids.is_empty() || asks.is_empty() {
+        anyhow::bail!("snapshot has empty bids or asks. bids={} asks={}", bids.len(), asks.len());
+    }
     Ok((last_update_id, bids, asks))
 }
 
@@ -148,11 +193,8 @@ fn load_snapshot_from_depth_file_first_line(depth_path: &str) -> anyhow::Result<
     let mut r = BufReader::new(f);
     let mut line = String::new();
     r.read_line(&mut line)?;
-    let v: Value = serde_json::from_str(&line).context("depth.txt first line snapshot json parse")?;
-    let last_update_id = v.get("lastUpdateId").and_then(|x| x.as_u64()).unwrap_or(0);
-    let bids = parse_side_levels(v.get("bids").unwrap_or(&Value::Null));
-    let asks = parse_side_levels(v.get("asks").unwrap_or(&Value::Null));
-    Ok((last_update_id, bids, asks))
+    load_snapshot_from_line(line.trim())
+        .context("depth.txt first line snapshot")
 }
 
 fn normalize_top10_from_depth10_msg(line: &str) -> anyhow::Result<(u64, Vec<(f64, f64)>, Vec<(f64, f64)>)> {
@@ -278,9 +320,20 @@ fn main() -> anyhow::Result<()> {
             buffered.clear();
             prev_u = 0;
 
-            // Per reconnection, fetch a fresh snapshot before continuing.
-            let (new_last, sb, sa) =
-                fetch_snapshot().context("snapshot after reconnection marker")?;
+            // Per reconnection, the next line in the file should be a snapshot
+            // (written by the collector after reconnection)
+            depth_line.clear();
+            let n = depth_r.read_line(&mut depth_line)?;
+            if n == 0 {
+                anyhow::bail!("expected snapshot after reconnection marker, but file ended");
+            }
+            let snapshot_line = depth_line.trim();
+            if snapshot_line.is_empty() {
+                anyhow::bail!("expected snapshot after reconnection marker, but got empty line");
+            }
+            
+            let (new_last, sb, sa) = load_snapshot_from_line(snapshot_line)
+                .context("parse snapshot after reconnection marker")?;
             println!(
                 "[snapshot-marker] lastUpdateId={new_last} bids={} asks={}",
                 sb.len(),
@@ -371,6 +424,32 @@ fn main() -> anyhow::Result<()> {
                     // on_binance_depth_update(&mut book, &x.bids, &x.asks, x.e_time);
                     prev_u = x.u_last;
                     applied_events += 1;
+
+                    // Advance ground truth until gt_u >= prev_u
+                    while gt_u < prev_u {
+                        gt_line.clear();
+                        let n = gt_r.read_line(&mut gt_line)?;
+                        if n == 0 {
+                            break;
+                        }
+                        if gt_line.trim().is_empty() {
+                            continue;
+                        }
+                        if let Ok((u, bids10, asks10)) = normalize_top10_from_depth10_msg(gt_line.trim()) {
+                            gt_u = u;
+                            gt_top10 = (bids10, asks10);
+                        }
+                    }
+
+                    // Compare if we have matching u
+                    if gt_u == prev_u {
+                        let ours10 = book.top_n_best(10);
+                        compare_top10(prev_u, x.e_time, x.t_time, &ours10, &gt_top10);
+                        compared += 1;
+                        if compared % 1000 == 0 {
+                            println!("[progress] compared={compared} applied_events={applied_events} gaps={gaps} last_u={prev_u}");
+                        }
+                    }
                 }
 
                 if prev_u != 0 {
